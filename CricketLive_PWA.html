@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Cricket Live" />
+  <meta name="theme-color" content="#0A0A14" />
+  <meta name="description" content="Live IPL & India cricket scores. Free, instant, no app store needed." />
+  <title>Cricket Live 🏏</title>
+
+  <style>
+    /* ── TOKENS ─────────────────────────────────────────────── */
+    :root {
+      --bg:        #0A0A14;
+      --surface:   #12122A;
+      --card:      #1A1A35;
+      --border:    #2A2A50;
+      --accent:    #FF3A5C;
+      --accent2:   #7B5CFF;
+      --green:     #00E676;
+      --blue:      #2979FF;
+      --yellow:    #FFD740;
+      --orange:    #FF9100;
+      --red:       #FF3A5C;
+      --gray:      #4A4A6A;
+      --text:      #F0F0FF;
+      --muted:     #8080A0;
+      --font-num:  'Courier New', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100dvh;
+      padding-bottom: env(safe-area-inset-bottom);
+      overflow-x: hidden;
+    }
+
+    /* ── HEADER ─────────────────────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, #12122A 0%, #1A0A2E 100%);
+      padding: 16px 20px 12px;
+      padding-top: calc(env(safe-area-inset-top) + 16px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-left h1 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(90deg, #FF3A5C, #7B5CFF);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header-left .subtitle {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .refresh-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+
+    .refresh-btn:active { background: var(--border); }
+    .refresh-btn.spinning { animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── TABS ───────────────────────────────────────────────── */
+    .tabs {
+      display: flex;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 4px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 11px 8px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+      letter-spacing: 0.3px;
+    }
+
+    .tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    /* ── STATUS BAR ─────────────────────────────────────────── */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 20px;
+      background: var(--surface);
+      font-size: 11px;
+    }
+
+    .status-bar .updated { color: var(--muted); }
+
+    .poll-badge {
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .poll-active    { background: rgba(255,58,92,0.2);  color: var(--red); }
+    .poll-overs     { background: rgba(255,145,0,0.2);  color: var(--orange); }
+    .poll-break     { background: rgba(255,215,64,0.2); color: var(--yellow); }
+    .poll-nomatch   { background: rgba(74,74,106,0.3);  color: var(--muted); }
+
+    /* ── CONTENT ────────────────────────────────────────────── */
+    .content { padding: 12px 16px 24px; }
+
+    /* ── MATCH CARD ─────────────────────────────────────────── */
+    .match-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .match-card.followed {
+      border-left-color: var(--yellow);
+    }
+
+    .match-card::before {
+      content: '';
+      position: absolute;
+      top: 0; right: 0;
+      width: 120px; height: 120px;
+      background: radial-gradient(circle at top right, rgba(123,92,255,0.08), transparent 70%);
+      pointer-events: none;
+    }
+
+    .match-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .match-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    .match-title .star { color: var(--yellow); margin-right: 4px; }
+
+    .live-dot {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--red);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .live-dot::before {
+      content: '';
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--red);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .tournament-badge {
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    /* ── SCORES ─────────────────────────────────────────────── */
+    .scores {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .score-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .team-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      min-width: 42px;
+    }
+
+    .score-num {
+      font-family: var(--font-num);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.5px;
+    }
+
+    .score-overs {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .match-status {
+      font-size: 12px;
+      color: var(--green);
+      font-weight: 600;
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    /* ── PLAYERS ────────────────────────────────────────────── */
+    .players-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .players-section {
+      background: rgba(255,255,255,0.03);
+      border-radius: 10px;
+      padding: 10px;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .players-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .player-row {
+      font-size: 12px;
+      color: var(--text);
+      margin-bottom: 3px;
+      line-height: 1.3;
+    }
+
+    .rate-label {
+      font-size: 11px;
+      color: var(--yellow);
+      font-weight: 700;
+      margin-top: 5px;
+    }
+
+    /* ── RECENT BALLS ───────────────────────────────────────── */
+    .over-section {
+      margin-top: 4px;
+    }
+
+    .over-label {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .balls-row {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .ball {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      font-family: var(--font-num);
+    }
+
+    .ball-6    { background: rgba(0,230,118,0.2);  color: var(--green);  border: 1px solid rgba(0,230,118,0.4); }
+    .ball-4    { background: rgba(41,121,255,0.2); color: var(--blue);   border: 1px solid rgba(41,121,255,0.4); }
+    .ball-W    { background: rgba(255,58,92,0.2);  color: var(--red);    border: 1px solid rgba(255,58,92,0.4); }
+    .ball-0    { background: rgba(74,74,106,0.3);  color: var(--muted);  border: 1px solid rgba(74,74,106,0.4); }
+    .ball-WD,
+    .ball-NB   { background: rgba(255,145,0,0.2);  color: var(--orange); border: 1px solid rgba(255,145,0,0.4); }
+    .ball-dot  { background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid rgba(255,255,255,0.1); }
+
+    /* ── EMPTY STATE ────────────────────────────────────────── */
+    .empty {
+      text-align: center;
+      padding: 60px 24px;
+    }
+
+    .empty-icon { font-size: 64px; margin-bottom: 16px; }
+    .empty-title { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+    .empty-sub { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+    .btn {
+      display: inline-block;
+      margin-top: 24px;
+      padding: 12px 28px;
+      background: var(--accent);
+      color: white;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 15px;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* ── SCHEDULE ───────────────────────────────────────────── */
+    .section-header {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 16px 0 8px;
+    }
+
+    .schedule-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .schedule-card.followed { border-left: 3px solid var(--yellow); }
+
+    .schedule-info { flex: 1; min-width: 0; }
+
+    .schedule-teams {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .schedule-meta {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .schedule-countdown {
+      font-size: 12px;
+      color: var(--orange);
+      font-weight: 600;
+      margin-top: 3px;
+    }
+
+    .schedule-badge {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+      text-align: center;
+    }
+
+    .badge-today    { background: rgba(255,58,92,0.2);  color: var(--red); }
+    .badge-upcoming { background: rgba(123,92,255,0.2); color: var(--accent2); }
+    .badge-done     { background: rgba(74,74,106,0.3);  color: var(--muted); }
+
+    /* ── FOLLOWING ──────────────────────────────────────────── */
+    .team-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .team-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      position: relative;
+    }
+
+    .team-card.followed {
+      border-color: var(--yellow);
+      background: rgba(255,215,64,0.05);
+    }
+
+    .team-card:active { transform: scale(0.97); }
+
+    .team-emoji { font-size: 22px; flex-shrink: 0; }
+
+    .team-info { flex: 1; min-width: 0; }
+
+    .team-full {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.2;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .team-short { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    .team-tick {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+
+    .team-card.followed .team-tick {
+      background: var(--yellow);
+      border-color: var(--yellow);
+      color: #0A0A14;
+    }
+
+    .stats-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      margin-bottom: 16px;
+    }
+
+    .stats-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .stats-value { font-size: 15px; font-weight: 700; }
+    .stats-sub   { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* ── INSTALL BANNER ─────────────────────────────────────── */
+    .install-banner {
+      background: linear-gradient(135deg, #1A1A35, #12122A);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .install-banner .icon { font-size: 28px; flex-shrink: 0; }
+
+    .install-text { flex: 1; }
+    .install-text strong { font-size: 13px; display: block; margin-bottom: 2px; }
+    .install-text span { font-size: 12px; color: var(--muted); }
+
+    .install-close {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px;
+      flex-shrink: 0;
+    }
+
+    /* ── ERROR BANNER ───────────────────────────────────────── */
+    .error-banner {
+      background: rgba(255,58,92,0.1);
+      border: 1px solid rgba(255,58,92,0.3);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: #FF8FA0;
+      margin-bottom: 12px;
+    }
+
+    /* ── LOADING SKELETON ───────────────────────────────────── */
+    .skeleton {
+      background: linear-gradient(90deg, var(--card) 25%, var(--border) 50%, var(--card) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite;
+      border-radius: 8px;
+    }
+
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    .skel-card {
+      height: 160px;
+      border-radius: 16px;
+      margin-bottom: 14px;
+    }
+
+    /* ── BOTTOM NAV ─────────────────────────────────────────── */
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0; right: 0;
+      background: rgba(10,10,20,0.95);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      padding-bottom: env(safe-area-inset-bottom);
+      z-index: 100;
+    }
+
+    .nav-item {
+      flex: 1;
+      padding: 10px 4px 8px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      transition: color 0.15s;
+      letter-spacing: 0.3px;
+    }
+
+    .nav-item.active { color: var(--accent); }
+
+    .nav-icon { font-size: 20px; }
+
+    /* main content pad for nav */
+    main { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>🏏 Cricket Live</h1>
+    <div class="subtitle" id="headerSub">Live IPL & India scores</div>
+  </div>
+  <button class="refresh-btn" id="refreshBtn" onclick="manualRefresh()" title="Refresh">↻</button>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('live', this)">🔴 Live</div>
+  <div class="tab" onclick="switchTab('schedule', this)">📅 Schedule</div>
+  <div class="tab" onclick="switchTab('following', this)">⭐ Following</div>
+</div>
+
+<div class="status-bar">
+  <span class="updated" id="updatedAt">Checking scores...</span>
+  <span class="poll-badge poll-nomatch" id="pollBadge">Every 5m</span>
+</div>
+
+<main>
+  <!-- LIVE TAB -->
+  <div id="tab-live" class="content">
+    <div id="installBanner" class="install-banner">
+      <div class="icon">📲</div>
+      <div class="install-text">
+        <strong>Add to Home Screen</strong>
+        <span>Tap Share → "Add to Home Screen" for app-like experience</span>
+      </div>
+      <button class="install-close" onclick="dismissBanner()">×</button>
+    </div>
+    <div id="liveContent">
+      <div class="skeleton skel-card"></div>
+      <div class="skeleton skel-card"></div>
+    </div>
+  </div>
+
+  <!-- SCHEDULE TAB -->
+  <div id="tab-schedule" class="content" style="display:none">
+    <div id="scheduleContent">
+      <div class="skeleton skel-card"></div>
+      <div class="skeleton skel-card"></div>
+      <div class="skeleton skel-card"></div>
+    </div>
+  </div>
+
+  <!-- FOLLOWING TAB -->
+  <div id="tab-following" class="content" style="display:none">
+    <div class="stats-card" id="statsCard">
+      <div class="stats-label">Current refresh rate</div>
+      <div class="stats-value" id="pollStatus">⏱ Every 5 minutes — no live match</div>
+      <div class="stats-sub" id="followCount">Following 0 teams</div>
+    </div>
+
+    <div class="section-header">IPL Teams</div>
+    <div class="team-grid" id="iplTeams"></div>
+
+    <div class="section-header">International</div>
+    <div class="team-grid" id="intlTeams"></div>
+  </div>
+</main>
+
+<nav>
+  <div class="nav-item active" onclick="switchTab('live', null, this)" id="nav-live">
+    <div class="nav-icon">🔴</div>
+    <div>Live</div>
+  </div>
+  <div class="nav-item" onclick="switchTab('schedule', null, this)" id="nav-schedule">
+    <div class="nav-icon">📅</div>
+    <div>Schedule</div>
+  </div>
+  <div class="nav-item" onclick="switchTab('following', null, this)" id="nav-following">
+    <div class="nav-icon">⭐</div>
+    <div>Following</div>
+  </div>
+</nav>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────
+const GEMINI_API_KEY = 'AIzaSyABBKnt4xAuXxEDpfPej6wKEEVuUJhEPGI'; // Replace this
+const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
+
+const POLL = { active: 15000, between_overs: 30000, innings_break: 60000, no_match: 300000 };
+const POLL_LABELS = { active: 'Every 15s 🔴', between_overs: 'Every 30s 🟠', innings_break: 'Every 60s 🟡', no_match: 'Every 5m ⚫' };
+const POLL_CLASSES = { active: 'poll-active', between_overs: 'poll-overs', innings_break: 'poll-break', no_match: 'poll-nomatch' };
+const POLL_STATUS_TEXT = {
+  active:        'Every 15 seconds — ball in play',
+  between_overs: 'Every 30 seconds — end of over',
+  innings_break: 'Every 60 seconds — innings break',
+  no_match:      'Every 5 minutes — no live match',
+};
+
+// ── TEAMS ─────────────────────────────────────────────────────
+const IPL_TEAMS = [
+  { short:'MI',   full:'Mumbai Indians',              emoji:'💙' },
+  { short:'CSK',  full:'Chennai Super Kings',         emoji:'💛' },
+  { short:'RCB',  full:'Royal Challengers Bengaluru', emoji:'❤️' },
+  { short:'KKR',  full:'Kolkata Knight Riders',       emoji:'💜' },
+  { short:'DC',   full:'Delhi Capitals',              emoji:'🔵' },
+  { short:'PBKS', full:'Punjab Kings',                emoji:'🔴' },
+  { short:'RR',   full:'Rajasthan Royals',            emoji:'🩷' },
+  { short:'SRH',  full:'Sunrisers Hyderabad',         emoji:'🧡' },
+  { short:'GT',   full:'Gujarat Titans',              emoji:'🟡' },
+  { short:'LSG',  full:'Lucknow Super Giants',        emoji:'🩵' },
+];
+
+const INTL_TEAMS = [
+  { short:'IND', full:'India',        emoji:'🇮🇳' },
+  { short:'PAK', full:'Pakistan',     emoji:'🇵🇰' },
+  { short:'AUS', full:'Australia',    emoji:'🟡' },
+  { short:'ENG', full:'England',      emoji:'🏴' },
+  { short:'SA',  full:'South Africa', emoji:'🟢' },
+  { short:'NZ',  full:'New Zealand',  emoji:'⚫' },
+];
+
+// ── STATE ─────────────────────────────────────────────────────
+let state = {
+  liveMatches: [],
+  schedule: [],
+  matchState: 'no_match',
+  lastUpdated: null,
+  error: null,
+  followedTeams: JSON.parse(localStorage.getItem('followed') || '["IND","RCB"]'),
+  currentTab: 'live',
+  pollingTimer: null,
+};
+
+// ── GEMINI API ────────────────────────────────────────────────
+async function callGemini(prompt) {
+  const body = {
+    contents: [{ role:'user', parts:[{ text: prompt }] }],
+    tools: [{ google_search: {} }],
+    generationConfig: { response_mime_type:'application/json', temperature: 0.0 },
+    systemInstruction: { role:'user', parts:[{ text:'You are a cricket data API. Return valid JSON only. Never add markdown, backticks, or explanation.' }] },
+  };
+  const r = await fetch(GEMINI_URL, {
+    method: 'POST',
+    headers: { 'Content-Type':'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const data = await r.json();
+  if (data.error) throw new Error(data.error.message);
+  let text = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+  return text.trim().replace(/```json/g,'').replace(/```/g,'').trim();
+}
+
+async function fetchScores() {
+  const followed = state.followedTeams.join(', ');
+  const prompt = `Search Google right now for live cricket scores. Priority teams: ${followed}
+Return ONLY valid JSON:
+{"matchState":"active","matches":[{"team1":"GT","team2":"RCB","score1":"205/3 (20 ov)","score2":"39/1 (3.5 ov)","status":"RCB need 167 runs in 97 balls","batsmen":["V. Kohli 16* (11)","D. Padikkal 7* (2)"],"bowlers":["M. Siraj 1/15 (2.0)","K. Rabada 0/22 (1.5)"],"crr":"10.17","rrr":"10.3","recentBalls":["1","1","6","1","4","W"],"tournament":"IPL 2026","isLive":true}]}
+matchState: "active"|"between_overs"|"innings_break"|"no_match". Only live matches. If none: {"matchState":"no_match","matches":[]}`;
+  const raw = await callGemini(prompt);
+  return JSON.parse(raw);
+}
+
+async function fetchSchedule() {
+  const today = new Date().toISOString().slice(0,10);
+  const followed = state.followedTeams.join(', ');
+  const prompt = `Search Google for IPL 2026 schedule and India international cricket. Today: ${today}. Priority: ${followed}
+Return ONLY valid JSON:
+{"matches":[{"team1":"GT","team2":"RCB","date":"2026-04-28","time":"19:30","venue":"Narendra Modi Stadium","tournament":"IPL 2026","matchNumber":"Match 34","isToday":true,"isCompleted":false,"result":""}]}
+time=IST 24h. Max 20 matches. All fields required.`;
+  const raw = await callGemini(prompt);
+  return JSON.parse(raw);
+}
+
+// ── POLLING ───────────────────────────────────────────────────
+async function poll() {
+  clearTimeout(state.pollingTimer);
+  try {
+    const data = await fetchScores();
+    state.matchState = data.matchState || 'no_match';
+    state.liveMatches = (data.matches || []).map(m => ({
+      ...m,
+      isFollowed: state.followedTeams.some(t =>
+        m.team1.toLowerCase().includes(t.toLowerCase()) ||
+        m.team2.toLowerCase().includes(t.toLowerCase())
+      )
+    })).sort((a,b) => (a.isFollowed === b.isFollowed ? 0 : a.isFollowed ? -1 : 1));
+    state.lastUpdated = new Date();
+    state.error = null;
+    localStorage.setItem('score_cache', JSON.stringify(state.liveMatches));
+  } catch(e) {
+    state.error = e.message;
+    const cached = localStorage.getItem('score_cache');
+    if (cached) state.liveMatches = JSON.parse(cached);
+  }
+  renderLive();
+  updateStatusBar();
+  const interval = POLL[state.matchState] || POLL.no_match;
+  state.pollingTimer = setTimeout(poll, interval);
+}
+
+async function loadSchedule() {
+  try {
+    const data = await fetchSchedule();
+    state.schedule = (data.matches || []).map(m => {
+      const isFollowed = state.followedTeams.some(t =>
+        m.team1.toLowerCase().includes(t.toLowerCase()) ||
+        m.team2.toLowerCase().includes(t.toLowerCase())
+      );
+      let countdownText = '';
+      if (!m.isCompleted && m.time) {
+        try {
+          const matchTime = new Date(`${m.date}T${m.time}:00+05:30`);
+          const diff = matchTime - Date.now();
+          if (diff > 0) {
+            const h = Math.floor(diff/3600000);
+            const min = Math.floor((diff%3600000)/60000);
+            countdownText = h > 0 ? `Starts in ${h}h ${min}m` : `Starts in ${min}m`;
+          } else {
+            countdownText = 'Starting now';
+          }
+        } catch {}
+      }
+      if (m.isCompleted) countdownText = m.result || 'Completed';
+      const badge = m.isCompleted ? 'DONE' : m.isToday ? 'TODAY' : (m.date || '').slice(5).replace('-','/');
+      return { ...m, isFollowed, countdownText, badge };
+    }).sort((a,b) => {
+      if (a.isFollowed !== b.isFollowed) return a.isFollowed ? -1 : 1;
+      return (a.date+a.time) < (b.date+b.time) ? -1 : 1;
+    });
+    localStorage.setItem('schedule_cache', JSON.stringify(state.schedule));
+  } catch(e) {
+    const cached = localStorage.getItem('schedule_cache');
+    if (cached) state.schedule = JSON.parse(cached);
+  }
+  renderSchedule();
+}
+
+// ── RENDER: LIVE ──────────────────────────────────────────────
+function ballClass(b) {
+  if (b==='6') return 'ball-6';
+  if (b==='4') return 'ball-4';
+  if (b==='W') return 'ball-W';
+  if (b==='0') return 'ball-0';
+  if (b==='WD'||b==='NB') return 'ball-WD';
+  return 'ball-dot';
+}
+
+function renderLive() {
+  const el = document.getElementById('liveContent');
+  if (!el) return;
+
+  if (state.error && state.liveMatches.length === 0) {
+    el.innerHTML = `<div class="error-banner">⚠️ ${state.error}</div>
+    <div class="empty"><div class="empty-icon">🏏</div><div class="empty-title">No Live Matches</div><div class="empty-sub">IPL and India matches will appear here automatically.<br>Currently checking every ${POLL_LABELS[state.matchState] || '5m'}.</div><button class="btn" onclick="manualRefresh()">Refresh Now</button></div>`;
+    return;
+  }
+
+  if (state.liveMatches.length === 0) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">🏏</div><div class="empty-title">No Live Matches</div><div class="empty-sub">IPL and India matches will appear here.<br>Currently checking every ${POLL_LABELS[state.matchState] || '5m'}.</div><button class="btn" onclick="manualRefresh()">Refresh Now</button></div>`;
+    return;
+  }
+
+  el.innerHTML = state.liveMatches.map(m => `
+    <div class="match-card ${m.isFollowed?'followed':''}">
+      <div class="match-header">
+        <div class="match-title">${m.isFollowed?'<span class="star">⭐</span>':''}${m.team1} vs ${m.team2}</div>
+        <div class="live-dot">LIVE</div>
+      </div>
+      <div class="tournament-badge">${m.tournament}</div>
+      <div class="scores">
+        <div class="score-row">
+          <div class="team-name">${m.team1}</div>
+          <div class="score-num">${m.score1||'—'}</div>
+        </div>
+        ${m.score2?`<div class="score-row"><div class="team-name">${m.team2}</div><div class="score-num">${m.score2}</div></div>`:''}
+      </div>
+      <div class="match-status">${m.status||''}</div>
+      <div class="players-grid">
+        <div class="players-section">
+          <div class="players-label">🏏 Batting</div>
+          ${(m.batsmen||[]).map(b=>`<div class="player-row">${b}</div>`).join('')}
+          ${m.crr?`<div class="rate-label">CRR ${m.crr}</div>`:''}
+        </div>
+        <div class="players-section">
+          <div class="players-label">⚾ Bowling</div>
+          ${(m.bowlers||[]).map(b=>`<div class="player-row">${b}</div>`).join('')}
+          ${m.rrr?`<div class="rate-label">RRR ${m.rrr}</div>`:''}
+        </div>
+      </div>
+      ${m.recentBalls&&m.recentBalls.length?`
+      <div class="over-section">
+        <div class="over-label">This over</div>
+        <div class="balls-row">${m.recentBalls.map(b=>`<div class="ball ${ballClass(b)}">${b}</div>`).join('')}</div>
+      </div>`:''}
+    </div>`).join('');
+}
+
+// ── RENDER: SCHEDULE ──────────────────────────────────────────
+function renderSchedule() {
+  const el = document.getElementById('scheduleContent');
+  if (!el) return;
+
+  if (state.schedule.length === 0) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📅</div><div class="empty-title">No Schedule Found</div><div class="empty-sub">Pull to refresh</div></div>`;
+    return;
+  }
+
+  const today    = state.schedule.filter(m => m.isToday && !m.isCompleted);
+  const upcoming = state.schedule.filter(m => !m.isToday && !m.isCompleted);
+  const done     = state.schedule.filter(m => m.isCompleted);
+
+  const renderGroup = (title, items) => {
+    if (!items.length) return '';
+    return `<div class="section-header">${title}</div>` +
+      items.map(m => `
+        <div class="schedule-card ${m.isFollowed?'followed':''}">
+          <div class="schedule-info">
+            <div class="schedule-teams">${m.isFollowed?'⭐ ':''}${m.team1} vs ${m.team2}</div>
+            <div class="schedule-meta">${m.venue||''} · ${m.tournament||''}</div>
+            ${m.countdownText?`<div class="schedule-countdown">${m.countdownText}</div>`:''}
+          </div>
+          <div class="schedule-badge ${m.isCompleted?'badge-done':m.isToday?'badge-today':'badge-upcoming'}">
+            ${m.badge}<br/><span style="font-size:9px;font-weight:normal">${!m.isCompleted&&m.time?m.time+' IST':''}</span>
+          </div>
+        </div>`).join('');
+  };
+
+  el.innerHTML = renderGroup('📅 Today', today) + renderGroup('Coming Up', upcoming) + renderGroup('Completed', done);
+}
+
+// ── RENDER: FOLLOWING ─────────────────────────────────────────
+function renderFollowing() {
+  const renderTeam = (t) => {
+    const isF = state.followedTeams.includes(t.short);
+    return `<div class="team-card ${isF?'followed':''}" onclick="toggleTeam('${t.short}')">
+      <div class="team-emoji">${t.emoji}</div>
+      <div class="team-info">
+        <div class="team-full">${t.full}</div>
+        <div class="team-short">${t.short}</div>
+      </div>
+      <div class="team-tick">${isF?'✓':''}</div>
+    </div>`;
+  };
+
+  document.getElementById('iplTeams').innerHTML  = IPL_TEAMS.map(renderTeam).join('');
+  document.getElementById('intlTeams').innerHTML = INTL_TEAMS.map(renderTeam).join('');
+
+  document.getElementById('pollStatus').textContent = '⏱ ' + (POLL_STATUS_TEXT[state.matchState]||'—');
+  document.getElementById('followCount').textContent = `Following ${state.followedTeams.length} team${state.followedTeams.length!==1?'s':''}`;
+}
+
+// ── STATUS BAR ────────────────────────────────────────────────
+function updateStatusBar() {
+  const badge = document.getElementById('pollBadge');
+  badge.textContent = POLL_LABELS[state.matchState] || 'Every 5m';
+  badge.className = 'poll-badge ' + (POLL_CLASSES[state.matchState] || 'poll-nomatch');
+
+  const updated = document.getElementById('updatedAt');
+  if (state.lastUpdated) {
+    updated.textContent = 'Updated ' + state.lastUpdated.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  }
+
+  document.getElementById('pollStatus').textContent = '⏱ ' + (POLL_STATUS_TEXT[state.matchState]||'—');
+}
+
+// ── ACTIONS ───────────────────────────────────────────────────
+function toggleTeam(short) {
+  const idx = state.followedTeams.indexOf(short);
+  if (idx > -1) state.followedTeams.splice(idx, 1);
+  else state.followedTeams.push(short);
+  localStorage.setItem('followed', JSON.stringify(state.followedTeams));
+  renderFollowing();
+  // Re-sort live matches
+  state.liveMatches = state.liveMatches.map(m => ({
+    ...m,
+    isFollowed: state.followedTeams.some(t =>
+      m.team1.toLowerCase().includes(t.toLowerCase()) ||
+      m.team2.toLowerCase().includes(t.toLowerCase())
+    )
+  })).sort((a,b) => a.isFollowed===b.isFollowed ? 0 : a.isFollowed ? -1 : 1);
+  renderLive();
+}
+
+async function manualRefresh() {
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('spinning');
+  clearTimeout(state.pollingTimer);
+  try {
+    await poll();
+    if (state.currentTab === 'schedule') await loadSchedule();
+  } finally {
+    btn.classList.remove('spinning');
+  }
+}
+
+function dismissBanner() {
+  document.getElementById('installBanner').style.display = 'none';
+  localStorage.setItem('banner_dismissed','1');
+}
+
+function switchTab(tab, tabEl, navEl) {
+  state.currentTab = tab;
+
+  // Update tab bar
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  if (tabEl) tabEl.classList.add('active');
+
+  // Update nav
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (navEl) navEl.classList.add('active');
+  else document.getElementById('nav-' + tab)?.classList.add('active');
+
+  // Show/hide panels
+  ['live','schedule','following'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === tab ? '' : 'none';
+  });
+
+  // Also sync tab highlights when called from nav
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    const names = ['live','schedule','following'];
+    if (names[i] === tab) t.classList.add('active');
+  });
+
+  if (tab === 'schedule' && state.schedule.length === 0) loadSchedule();
+  if (tab === 'following') renderFollowing();
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  if (localStorage.getItem('banner_dismissed')) {
+    document.getElementById('installBanner').style.display = 'none';
+  }
+  renderFollowing();
+  poll();
+});
+</script>
+</body>
+</html>
